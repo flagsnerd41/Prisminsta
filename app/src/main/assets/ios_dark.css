@@ -157,8 +157,20 @@ img, video {
 html.pi-shell-header main,
 html.pi-hide-web-nav main {
   padding-top: 64px !important;
-  padding-bottom: 108px !important;
+  padding-bottom: 112px !important;
   margin-top: 0 !important;
+}
+
+/* Reels tab: 100% full-bleed edge-to-edge under status bar, matching iOS 26 screenshot */
+html.pi-reels main,
+html.pi-reels section,
+html.pi-reels body {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  margin-top: 0 !important;
+}
+html.pi-reels video {
+  object-fit: cover !important;
 }
 
 /* Focus / Distraction-Free Rules (controlled live by PrismInsta toggle) */

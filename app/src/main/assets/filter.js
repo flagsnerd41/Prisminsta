@@ -1,9 +1,9 @@
 (function () {
   var config = window.__prismConfig || {
-    focusMode: true,
-    hideReels: true,
-    hideHomeFeed: true,
-    hideExplore: true
+    focusMode: false,
+    hideReels: false,
+    hideHomeFeed: false,
+    hideExplore: false
   };
   window.__prismConfig = config;
 
@@ -173,12 +173,13 @@
 
     c.toggle('pi-home', p === '/');
     c.toggle('pi-explore', p.indexOf('/explore') === 0);
+    c.toggle('pi-reels', p.indexOf('/reels') === 0);
     c.toggle('pi-hide-reels', active && !!config.hideReels);
     c.toggle('pi-hide-home', active && !!config.hideHomeFeed);
     c.toggle('pi-hide-explore', active && !!config.hideExplore);
 
-    // Only hide web header on primary feed/explore/root pages where native iOS bar replaces it
-    var useShellHeader = (p === '/' || p.indexOf('/explore') === 0);
+    // Only hide web header on primary feed/explore/reels pages where native iOS chrome handles it
+    var useShellHeader = (p === '/' || p.indexOf('/explore') === 0 || p.indexOf('/reels') === 0);
     c.toggle('pi-shell-header', useShellHeader);
     c.toggle('pi-hide-web-nav', !isFullscreenRoute(p));
 

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Subtle outer rim specular border (brighter at top-left, soft at bottom) -->
+    <!-- Crisp luminous iOS 26 specular glass rim -->
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="32dp" />
             <gradient
                 android:angle="270"
-                android:startColor="#4DFFFFFF"
-                android:centerColor="#1AFFFFFF"
-                android:endColor="#29FFFFFF" />
+                android:startColor="#66FFFFFF"
+                android:centerColor="#24FFFFFF"
+                android:endColor="#38FFFFFF" />
         </shape>
     </item>
-    <!-- Inner frosted dark liquid glass fill -->
+    <!-- Ultra-clear translucent frosted glass tint (real live blur shines through underneath) -->
     <item
         android:top="1dp"
         android:left="1dp"
@@ -21,22 +21,22 @@
             <corners android:radius="31dp" />
             <gradient
                 android:angle="270"
-                android:startColor="#CC26262A"
-                android:centerColor="#C4161618"
-                android:endColor="#CC121214" />
+                android:startColor="#52262629"
+                android:centerColor="#4618181A"
+                android:endColor="#54121214" />
         </shape>
     </item>
-    <!-- Subtle top glass sheen highlight -->
+    <!-- Subtle glossy upper refraction highlight -->
     <item
-        android:top="1dp"
-        android:left="18dp"
-        android:right="18dp"
-        android:bottom="34dp">
+        android:top="1.5dp"
+        android:left="20dp"
+        android:right="20dp"
+        android:bottom="36dp">
         <shape android:shape="rectangle">
             <corners android:radius="28dp" />
             <gradient
                 android:angle="270"
-                android:startColor="#1EFFFFFF"
+                android:startColor="#2CFFFFFF"
                 android:endColor="#00FFFFFF" />
         </shape>
     </item>

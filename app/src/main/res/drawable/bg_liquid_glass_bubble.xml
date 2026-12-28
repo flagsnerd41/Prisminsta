@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Subtle luminous specular border on active glass bubble -->
+    <!-- Crisp bright rim matching active Reels capsule in iOS 26 screenshot -->
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="26dp" />
             <gradient
                 android:angle="270"
-                android:startColor="#55FFFFFF"
-                android:endColor="#1AFFFFFF" />
+                android:startColor="#6EFFFFFF"
+                android:endColor="#29FFFFFF" />
         </shape>
     </item>
-    <!-- Translucent silver/white active liquid lens fill -->
+    <!-- Brighter frosted silver glass active indicator pill -->
     <item
         android:top="0.75dp"
         android:left="0.75dp"
@@ -20,8 +20,8 @@
             <corners android:radius="25dp" />
             <gradient
                 android:angle="270"
-                android:startColor="#36FFFFFF"
-                android:endColor="#1CFFFFFF" />
+                android:startColor="#52FFFFFF"
+                android:endColor="#30FFFFFF" />
         </shape>
     </item>
 </layer-list>

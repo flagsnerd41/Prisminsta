@@ -48,7 +48,7 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 1;
-    private static final String PREFS = "prisminsta_prefs";
+    private static final String PREFS = "prisminsta_prefs_v2";
     private static final String KEY_FOCUS = "focus_mode";
     private static final String KEY_HIDE_REELS = "hide_reels";
     private static final String KEY_HIDE_HOME = "hide_home_feed";
@@ -60,10 +60,10 @@ public class MainActivity extends Activity {
     private String iosDarkCss = "";
 
     private SharedPreferences prefs;
-    private boolean focusMode = true;
-    private boolean hideReels = true;
-    private boolean hideHomeFeed = true;
-    private boolean hideExplore = true;
+    private boolean focusMode = false;
+    private boolean hideReels = false;
+    private boolean hideHomeFeed = false;
+    private boolean hideExplore = false;
 
     private String currentPath = "/";
     private String detectedProfilePath = "/accounts/edit/";
@@ -72,14 +72,18 @@ public class MainActivity extends Activity {
     private Bitmap profileBitmapIdle = null;
     private View activeTabView;
     private boolean isTabBarCollapsed = false;
+    private LiquidGlassHelper glassHelper;
 
     // Native iOS 26 Liquid Glass views
     private View rootContainer;
     private View topScrim;
     private View topBar;
     private View loadProgressBar;
+    private View bottomBlurContainer;
+    private ImageView bottomBlurBackdrop;
     private View bottomScrim;
     private FrameLayout floatingPillContainer;
+    private ImageView pillBlurBackdrop;
     private View activeTabBubble;
     private LinearLayout bottomTabBar;
     private View homeLogoGroup;
@@ -108,10 +112,10 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        focusMode = prefs.getBoolean(KEY_FOCUS, true);
-        hideReels = prefs.getBoolean(KEY_HIDE_REELS, true);
-        hideHomeFeed = prefs.getBoolean(KEY_HIDE_HOME, true);
-        hideExplore = prefs.getBoolean(KEY_HIDE_EXPLORE, true);
+        focusMode = prefs.getBoolean(KEY_FOCUS, false);
+        hideReels = prefs.getBoolean(KEY_HIDE_REELS, false);
+        hideHomeFeed = prefs.getBoolean(KEY_HIDE_HOME, false);
+        hideExplore = prefs.getBoolean(KEY_HIDE_EXPLORE, false);
 
         filterJs = readAsset("filter.js");
         iosDarkCss = readAsset("ios_dark.css");
@@ -120,6 +124,13 @@ public class MainActivity extends Activity {
         configureSystemBars();
         configureWebView();
         configureActions();
+        glassHelper = new LiquidGlassHelper(
+                this,
+                rootContainer,
+                floatingPillContainer,
+                pillBlurBackdrop,
+                bottomBlurContainer,
+                bottomBlurBackdrop);
         updateFocusUi();
         updateTabState("/");
 
@@ -186,9 +197,9 @@ public class MainActivity extends Activity {
                 scrimLp.height = sys.top + dp(78);
                 topScrim.setLayoutParams(scrimLp);
 
-                ViewGroup.LayoutParams botScrimLp = bottomScrim.getLayoutParams();
-                botScrimLp.height = sys.bottom + dp(96);
-                bottomScrim.setLayoutParams(botScrimLp);
+                ViewGroup.LayoutParams botScrimLp = bottomBlurContainer.getLayoutParams();
+                botScrimLp.height = sys.bottom + dp(104);
+                bottomBlurContainer.setLayoutParams(botScrimLp);
 
                 FrameLayout.LayoutParams pillLp = (FrameLayout.LayoutParams) floatingPillContainer.getLayoutParams();
                 pillLp.bottomMargin = sys.bottom + baseBottomMargin;
@@ -432,14 +443,22 @@ public class MainActivity extends Activity {
         activeTabView = nextTab;
         moveBubbleTo(nextTab, true);
 
-        // Contextual floating Liquid Glass top header
-        if (isHome) {
+        // Contextual floating Liquid Glass top header (hidden on Reels for full-bleed screenshot look)
+        if (isReels) {
+            topScrim.setVisibility(View.GONE);
+            topBar.setVisibility(View.GONE);
+            loadProgressBar.setVisibility(View.INVISIBLE);
+        } else if (isHome) {
+            topScrim.setVisibility(View.VISIBLE);
+            topBar.setVisibility(View.VISIBLE);
             btnTopLeftCreate.setVisibility(View.VISIBLE);
             btnBack.setVisibility(View.GONE);
             homeLogoGroup.setVisibility(View.VISIBLE);
             topBarTitle.setVisibility(View.GONE);
             btnActivity.setVisibility(View.VISIBLE);
         } else {
+            topScrim.setVisibility(View.VISIBLE);
+            topBar.setVisibility(View.VISIBLE);
             btnTopLeftCreate.setVisibility(View.GONE);
             btnBack.setVisibility(View.VISIBLE);
             homeLogoGroup.setVisibility(View.GONE);
@@ -448,8 +467,6 @@ public class MainActivity extends Activity {
 
             if (isSearch) {
                 topBarTitle.setText("Search");
-            } else if (isReels) {
-                topBarTitle.setText("Reels");
             } else if (isDirect) {
                 topBarTitle.setText("Messages");
             } else if (isActivity) {
@@ -674,11 +691,15 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 updateTabState(path);
                 expandTabBar();
-                int chromeVis = fullscreen ? View.GONE : View.VISIBLE;
-                topScrim.setVisibility(chromeVis);
-                topBar.setVisibility(chromeVis);
-                bottomScrim.setVisibility(chromeVis);
-                floatingPillContainer.setVisibility(chromeVis);
+                if (fullscreen) {
+                    topScrim.setVisibility(View.GONE);
+                    topBar.setVisibility(View.GONE);
+                    bottomBlurContainer.setVisibility(View.GONE);
+                    floatingPillContainer.setVisibility(View.GONE);
+                } else {
+                    bottomBlurContainer.setVisibility(View.VISIBLE);
+                    floatingPillContainer.setVisibility(View.VISIBLE);
+                }
             });
         }
 
@@ -751,8 +772,15 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (glassHelper != null) glassHelper.start();
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
+        if (glassHelper != null) glassHelper.stop();
         CookieManager.getInstance().flush();
     }
 }
