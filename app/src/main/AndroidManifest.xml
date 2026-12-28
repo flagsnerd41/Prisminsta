@@ -3,7 +3,10 @@
     <application
         android:label="PrismInsta"
         android:allowBackup="false"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.PrismInsta.iOSDark">
         <activity
             android:name=".MainActivity"
             android:exported="true"

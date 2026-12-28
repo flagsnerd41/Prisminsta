@@ -1,19 +1,222 @@
 (function () {
-  if (window.__prism) return;
-  window.__prism = true;
-  var style = document.createElement('style');
-  style.textContent =
-    'a[href="/reels/"]{display:none!important}' +
-    'html.pi-home article{display:none!important}' +
-    'html.pi-explore main a[href*="/p/"],html.pi-explore main a[href*="/reel/"]{display:none!important}';
-  document.head.appendChild(style);
+  var config = window.__prismConfig || {
+    focusMode: true,
+    hideReels: true,
+    hideHomeFeed: true,
+    hideExplore: true
+  };
+  window.__prismConfig = config;
+
+  // Inject CSS helper (called once or updated if re-injected)
+  window.__prismInjectCss = function (cssText) {
+    if (!cssText) return;
+    var existing = document.getElementById('pi-ios-dark-style');
+    if (existing) {
+      if (existing.textContent !== cssText) existing.textContent = cssText;
+      return;
+    }
+    var style = document.createElement('style');
+    style.id = 'pi-ios-dark-style';
+    style.textContent = cssText;
+    (document.head || document.documentElement).appendChild(style);
+  };
+
+  if (window.__prismInitialized) {
+    if (typeof window.__prismApply === 'function') window.__prismApply();
+    return;
+  }
+  window.__prismInitialized = true;
+
+  // Ensure dark color-scheme meta for native iOS WebView feel
+  function ensureDarkMeta() {
+    if (!document.head) return;
+    var meta = document.querySelector('meta[name="color-scheme"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'color-scheme';
+      meta.content = 'dark';
+      document.head.appendChild(meta);
+    }
+    var themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (!themeMeta) {
+      themeMeta = document.createElement('meta');
+      themeMeta.name = 'theme-color';
+      themeMeta.content = '#000000';
+      document.head.appendChild(themeMeta);
+    } else {
+      themeMeta.content = '#000000';
+    }
+  }
+
+  // Hide Instagram web's fixed bottom navigation bar so our native iOS tab bar is the sole bar
+  function hideWebBottomBar() {
+    var path = location.pathname;
+    if (path.indexOf('/stories/') === 0) return;
+
+    var homeLink = document.querySelector('a[href="/"] svg[aria-label="Home"]');
+    if (!homeLink) return;
+    var el = homeLink.closest('a');
+    for (var i = 0; i < 6 && el && el.parentElement; i++) {
+      var cs = getComputedStyle(el);
+      if (cs.position === 'fixed' && parseFloat(cs.bottom) <= 2 && el.getBoundingClientRect().height < 90) {
+        el.style.setProperty('display', 'none', 'important');
+        break;
+      }
+      el = el.parentElement;
+    }
+  }
+
+  // Add subtle iOS dark Focus card when home feed posts are hidden
+  function ensureFocusBanner() {
+    var path = location.pathname;
+    var existing = document.getElementById('pi-focus-banner');
+    if (path !== '/') {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
+    var main = document.querySelector('main');
+    if (!main) return;
+
+    var card = document.createElement('div');
+    card.id = 'pi-focus-banner';
+    card.innerHTML =
+      '<p class="pi-focus-title">Focus Mode is On</p>' +
+      '<p class="pi-focus-sub">Home feed posts and Reels are hidden so you can check Stories and DMs without scrolling.</p>' +
+      '<button class="pi-focus-btn" id="pi-focus-show-btn" type="button">Show Feed</button>';
+    main.appendChild(card);
+
+    var btn = card.querySelector('#pi-focus-show-btn');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (window.PrismBridge && typeof window.PrismBridge.onToggleFocusFromWeb === 'function') {
+          window.PrismBridge.onToggleFocusFromWeb();
+        }
+      });
+    }
+  }
+
+  // Try to discover the logged-in user's profile path & avatar URL
+  var lastProfileUrl = '';
+  var lastAvatarUrl = '';
+  function detectProfile() {
+    try {
+      var profileLinks = document.querySelectorAll('a[href^="/"]');
+      for (var i = 0; i < profileLinks.length; i++) {
+        var a = profileLinks[i];
+        var img = a.querySelector('img[alt*="profile picture"], img[alt*="Profile picture"]');
+        var href = a.getAttribute('href') || '';
+        if (img && /^\/[A-Za-z0-9._]+\/$/.test(href)) {
+          if (href !== lastProfileUrl || img.src !== lastAvatarUrl) {
+            lastProfileUrl = href;
+            lastAvatarUrl = img.src || '';
+            if (window.PrismBridge && typeof window.PrismBridge.onProfileDetected === 'function') {
+              window.PrismBridge.onProfileDetected(lastProfileUrl, lastAvatarUrl);
+            }
+          }
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  // Determine whether current view should hide native chrome (e.g. Stories fullscreen)
+  function isFullscreenRoute(path) {
+    return path.indexOf('/stories/') === 0 || path.indexOf('/accounts/login') === 0;
+  }
+
+  // Report current route to native Android shell
+  var lastPath = '';
+  function reportRoute() {
+    var p = location.pathname;
+    if (p !== lastPath) {
+      lastPath = p;
+      if (window.PrismBridge && typeof window.PrismBridge.onRouteChanged === 'function') {
+        window.PrismBridge.onRouteChanged(p, isFullscreenRoute(p));
+      }
+    }
+  }
+
   function apply() {
     var p = location.pathname;
-    if (p.indexOf('/reels') === 0) { location.replace('/'); return; }
     var c = document.documentElement.classList;
+    var active = !!config.focusMode;
+
+    // Redirect /reels if focus mode + hideReels enabled
+    if (active && config.hideReels && p.indexOf('/reels') === 0) {
+      location.replace('/');
+      return;
+    }
+
     c.toggle('pi-home', p === '/');
-    c.toggle('pi-explore', p === '/explore/');
+    c.toggle('pi-explore', p.indexOf('/explore') === 0);
+    c.toggle('pi-hide-reels', active && !!config.hideReels);
+    c.toggle('pi-hide-home', active && !!config.hideHomeFeed);
+    c.toggle('pi-hide-explore', active && !!config.hideExplore);
+
+    // Only hide web header on primary feed/explore/root pages where native iOS bar replaces it
+    var useShellHeader = (p === '/' || p.indexOf('/explore') === 0);
+    c.toggle('pi-shell-header', useShellHeader);
+    c.toggle('pi-hide-web-nav', !isFullscreenRoute(p));
+
+    ensureDarkMeta();
+    hideWebBottomBar();
+    ensureFocusBanner();
+    detectProfile();
+    reportRoute();
   }
+
+  window.__prismApply = apply;
+  window.__prismApplyConfig = function (next) {
+    if (!next) return;
+    config.focusMode = !!next.focusMode;
+    config.hideReels = !!next.hideReels;
+    config.hideHomeFeed = !!next.hideHomeFeed;
+    config.hideExplore = !!next.hideExplore;
+    apply();
+  };
+
+  // Report scroll state for iOS hairline border under top navigation bar
+  var lastScrolled = false;
+  function reportScroll() {
+    var scrolled = (window.scrollY || document.documentElement.scrollTop || 0) > 8;
+    if (scrolled !== lastScrolled) {
+      lastScrolled = scrolled;
+      if (window.PrismBridge && typeof window.PrismBridge.onScrollState === 'function') {
+        window.PrismBridge.onScrollState(scrolled);
+      }
+    }
+  }
+  window.addEventListener('scroll', reportScroll, { passive: true });
+
+  // Hook SPA History navigation so route changes update native tabs immediately
+  var origPush = history.pushState;
+  history.pushState = function () {
+    var r = origPush.apply(this, arguments);
+    setTimeout(apply, 16);
+    return r;
+  };
+  var origReplace = history.replaceState;
+  history.replaceState = function () {
+    var r = origReplace.apply(this, arguments);
+    setTimeout(apply, 16);
+    return r;
+  };
+  window.addEventListener('popstate', function () {
+    setTimeout(apply, 16);
+  });
+
+  // Observe DOM updates lightly to keep web nav hidden & Focus card attached
+  var obsTimer = null;
+  var observer = new MutationObserver(function () {
+    if (obsTimer) return;
+    obsTimer = setTimeout(function () {
+      obsTimer = null;
+      apply();
+    }, 180);
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+
   apply();
-  setInterval(apply, 300);
+  reportScroll();
 })();

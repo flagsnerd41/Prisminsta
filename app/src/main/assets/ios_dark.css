@@ -1,0 +1,204 @@
+/* PrismInsta — iOS Dark Mode (OLED #000000) Theme for Instagram Web */
+
+:root,
+html,
+body,
+._a3gq,
+._aa4c {
+  color-scheme: dark !important;
+  --ig-primary-background: 0, 0, 0 !important;
+  --ig-secondary-background: 18, 18, 18 !important;
+  --ig-elevated-background: 28, 28, 30 !important;
+  --ig-elevated-highlight-background: 44, 44, 46 !important;
+  --ig-separator: 38, 38, 38 !important;
+  --ig-elevated-separator: 56, 56, 58 !important;
+  --ig-primary-text: 245, 245, 245 !important;
+  --ig-secondary-text: 168, 168, 168 !important;
+  --ig-tertiary-text: 110, 110, 115 !important;
+  --ig-primary-button: 0, 149, 246 !important;
+  --ig-primary-button-hover: 24, 119, 242 !important;
+  --ig-secondary-button-background: 38, 38, 38 !important;
+  --ig-secondary-button-text: 245, 245, 245 !important;
+  --ig-error-or-destructive: 255, 48, 64 !important;
+  --web-always-black: 0, 0, 0 !important;
+  --web-always-white: 255, 255, 255 !important;
+  --ig-stroke: 38, 38, 38 !important;
+  --ig-highlight-background: 28, 28, 30 !important;
+  --ig-hover-overlay: 255, 255, 255, 0.06 !important;
+}
+
+/* Pure OLED black canvas & iOS SF-style typography */
+html,
+body,
+#mount_0_0_*,
+main,
+section,
+header,
+article {
+  background-color: #000000 !important;
+  color: #f5f5f5 !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, "Segoe UI", Roboto, sans-serif !important;
+  -webkit-font-smoothing: antialiased !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  overscroll-behavior-y: contain !important;
+  overflow-x: hidden !important;
+}
+
+/* Hide scrollbars globally like native iOS */
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+* {
+  scrollbar-width: none !important;
+}
+
+/* Hide redundant web navigation bars (handled by native iOS shell) */
+nav[role="navigation"] > div > a[href="/"],
+nav[role="navigation"] > div > a[href="/explore/"],
+nav[role="navigation"] > div > a[href="/reels/"],
+footer[role="contentinfo"] {
+  display: none !important;
+}
+
+/* Hide mobile web top header bar on standard pages where our native iOS top bar renders */
+html.pi-shell-header header {
+  display: none !important;
+}
+
+/* Hide Instagram Web fixed bottom tab bar so it doesn't double up with native iOS tab bar */
+html.pi-hide-web-nav div[role="tablist"],
+html.pi-hide-web-nav section > main + div[class*="x"] nav,
+html.pi-hide-web-nav a[href="/"][role="link"] svg[aria-label="Home"],
+html.pi-hide-web-nav a[href="/direct/inbox/"] {
+  /* Targeted carefully in JS to hide the bottom bar wrapper cleanly */
+}
+
+/* Hide "Open in App" / "Use the Instagram app" banners & upsell strips */
+[data-testid="mobile-upsell-banner"],
+a[href*="intent://"],
+a[href*="apps.apple.com"],
+a[href*="play.google.com"],
+div:has(> a[href*="play.google.com"]) {
+  display: none !important;
+}
+
+/* iOS-style rounded search inputs & text fields */
+input[type="text"],
+input[type="search"],
+input[type="email"],
+input[type="password"],
+textarea {
+  background-color: #262626 !important;
+  color: #f5f5f5 !important;
+  border-color: transparent !important;
+  border-radius: 10px !important;
+  font-size: 15px !important;
+  letter-spacing: -0.01em !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8e8e93 !important;
+}
+
+/* iOS-style primary & secondary buttons */
+button,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+/* Smooth rounded avatars & Stories tray */
+canvas + img,
+img[alt*="profile picture"],
+img[alt*="Profile picture"] {
+  border-radius: 9999px !important;
+}
+
+/* Hairline dividers between feed posts matching iOS dark mode */
+article {
+  border-bottom: 0.5px solid #262626 !important;
+  background-color: #000000 !important;
+}
+
+/* iOS dark mode dialog / sheet styling */
+div[role="dialog"] > div {
+  background-color: #1c1c1e !important;
+  border-radius: 14px !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Crisp image & video rendering */
+img, video {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+/* Give main scroll area slight breathing room under native iOS bar */
+html.pi-shell-header main {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+
+/* Focus / Distraction-Free Rules (controlled live by PrismInsta toggle) */
+html.pi-hide-reels a[href="/reels/"],
+html.pi-hide-reels a[href^="/reels/"] {
+  display: none !important;
+}
+
+html.pi-home.pi-hide-home article {
+  display: none !important;
+}
+
+html.pi-explore.pi-hide-explore main a[href*="/p/"],
+html.pi-explore.pi-hide-explore main a[href*="/reel/"] {
+  display: none !important;
+}
+
+/* Subtle iOS Focus Mode Empty-State Card on Home when feed posts are hidden */
+#pi-focus-banner {
+  display: none;
+  margin: 28px 16px 24px 16px;
+  padding: 20px 18px;
+  background: #121212;
+  border: 0.5px solid #262626;
+  border-radius: 16px;
+  text-align: center;
+  color: #f5f5f5;
+}
+html.pi-home.pi-hide-home #pi-focus-banner {
+  display: block;
+}
+#pi-focus-banner .pi-focus-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #f5f5f5;
+  margin: 0 0 6px 0;
+}
+#pi-focus-banner .pi-focus-sub {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #a8a8a8;
+  margin: 0 0 14px 0;
+}
+#pi-focus-banner .pi-focus-btn {
+  display: inline-block;
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: #0095f6;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+#pi-focus-banner .pi-focus-btn:active {
+  opacity: 0.78;
+}

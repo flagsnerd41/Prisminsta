@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pure iOS Dark Mode / Instagram OLED Palette -->
+    <color name="ios_bg_primary">#000000</color>
+    <color name="ios_bg_secondary">#121212</color>
+    <color name="ios_bg_elevated">#1C1C1E</color>
+    <color name="ios_bg_elevated_pressed">#2C2C2E</color>
+    <color name="ios_tab_bar_bg">#EB000000</color>
+    <color name="ios_separator">#262626</color>
+    <color name="ios_sheet_separator">#38383A</color>
+    <color name="ios_text_primary">#F5F5F5</color>
+    <color name="ios_text_secondary">#A8A8A8</color>
+    <color name="ios_text_tertiary">#6E6E73</color>
+    <color name="ios_blue">#0095F6</color>
+    <color name="ios_red">#FF3040</color>
+    <color name="ios_green">#30D158</color>
+    <color name="ios_focus_pill_on">#1A0095F6</color>
+    <color name="ios_focus_pill_border_on">#660095F6</color>
+    <color name="ios_focus_pill_off">#1FFFFFFF</color>
+    <color name="ios_focus_pill_border_off">#2EFFFFFF</color>
+    <color name="transparent">#00000000</color>
+</resources>

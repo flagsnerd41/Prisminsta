@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="12dp"
+    android:background="@android:color/transparent">
+
+    <!-- Grouped iOS Action Sheet -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/bg_ios_sheet">
+
+        <!-- Sheet Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:paddingTop="14dp"
+            android:paddingBottom="12dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="PrismInsta Focus Controls"
+                android:textColor="@color/ios_text_primary"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif-medium" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="iOS Dark Mode • Distraction filters apply live"
+                android:textColor="@color/ios_text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="@color/ios_sheet_separator" />
+
+        <!-- Master Toggle: Distraction-Free Mode -->
+        <LinearLayout
+            android:id="@+id/rowFocusMaster"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:background="?android:attr/selectableItemBackground">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Distraction-Free Mode"
+                android:textColor="@color/ios_text_primary"
+                android:textSize="16sp"
+                android:fontFamily="sans-serif-medium" />
+
+            <Switch
+                android:id="@+id/switchFocusMaster"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="@color/ios_sheet_separator" />
+
+        <!-- Hide Reels -->
+        <LinearLayout
+            android:id="@+id/rowHideReels"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:background="?android:attr/selectableItemBackground">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Hide Reels Tab &amp; Block /reels"
+                android:textColor="@color/ios_text_primary"
+                android:textSize="15sp" />
+
+            <Switch
+                android:id="@+id/switchHideReels"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="@color/ios_sheet_separator" />
+
+        <!-- Hide Home Feed -->
+        <LinearLayout
+            android:id="@+id/rowHideHomeFeed"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:background="?android:attr/selectableItemBackground">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Hide Home Feed Posts"
+                android:textColor="@color/ios_text_primary"
+                android:textSize="15sp" />
+
+            <Switch
+                android:id="@+id/switchHideHomeFeed"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="@color/ios_sheet_separator" />
+
+        <!-- Hide Explore Grid -->
+        <LinearLayout
+            android:id="@+id/rowHideExplore"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:background="?android:attr/selectableItemBackground">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Hide Explore Grid"
+                android:textColor="@color/ios_text_primary"
+                android:textSize="15sp" />
+
+            <Switch
+                android:id="@+id/switchHideExplore"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="@color/ios_sheet_separator" />
+
+        <!-- Reload -->
+        <TextView
+            android:id="@+id/btnSheetReload"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:gravity="center"
+            android:text="Reload Page"
+            android:textColor="@color/ios_blue"
+            android:textSize="16sp"
+            android:background="?android:attr/selectableItemBackground" />
+
+    </LinearLayout>
+
+    <!-- Separated iOS Cancel Button -->
+    <TextView
+        android:id="@+id/btnSheetCancel"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:text="Done"
+        android:textColor="@color/ios_blue"
+        android:textSize="17sp"
+        android:fontFamily="sans-serif-medium"
+        android:background="@drawable/bg_ios_sheet_cancel" />
+
+</LinearLayout>

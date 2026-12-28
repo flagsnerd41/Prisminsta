@@ -1,40 +1,188 @@
 package com.prism.insta;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Shader;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
-import android.webkit.*;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.animation.OvershootInterpolator;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.Switch;
+import android.widget.TextView;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 1;
+    private static final String PREFS = "prisminsta_prefs";
+    private static final String KEY_FOCUS = "focus_mode";
+    private static final String KEY_HIDE_REELS = "hide_reels";
+    private static final String KEY_HIDE_HOME = "hide_home_feed";
+    private static final String KEY_HIDE_EXPLORE = "hide_explore";
+
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private String filterJs = "";
+    private String iosDarkCss = "";
+
+    private SharedPreferences prefs;
+    private boolean focusMode = true;
+    private boolean hideReels = true;
+    private boolean hideHomeFeed = true;
+    private boolean hideExplore = true;
+
+    private String currentPath = "/";
+    private String detectedProfilePath = "/accounts/edit/";
+    private String loadedAvatarUrl = "";
+    private Bitmap profileBitmapActive = null;
+    private Bitmap profileBitmapIdle = null;
+
+    // Native iOS chrome views
+    private View rootContainer;
+    private View topBar;
+    private View topBarDivider;
+    private View loadProgressBar;
+    private View bottomBarDivider;
+    private View bottomTabBar;
+    private View homeLogoGroup;
+    private ImageButton btnBack;
+    private TextView topBarTitle;
+    private LinearLayout btnFocusToggle;
+    private ImageView iconFocusToggle;
+    private TextView labelFocusToggle;
+    private ImageButton btnActivity;
+    private ImageButton btnDirect;
+
+    private View tabHome;
+    private View tabSearch;
+    private View tabCreate;
+    private View tabReels;
+    private View tabProfile;
+    private ImageView iconHome;
+    private ImageView iconSearch;
+    private ImageView iconReels;
+    private ImageView iconProfile;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        try (InputStream in = getAssets().open("filter.js");
-             Scanner s = new Scanner(in, StandardCharsets.UTF_8.name())) {
-            filterJs = s.useDelimiter("\\A").next();
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
+        setContentView(R.layout.activity_main);
+
+        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        focusMode = prefs.getBoolean(KEY_FOCUS, true);
+        hideReels = prefs.getBoolean(KEY_HIDE_REELS, true);
+        hideHomeFeed = prefs.getBoolean(KEY_HIDE_HOME, true);
+        hideExplore = prefs.getBoolean(KEY_HIDE_EXPLORE, true);
+
+        filterJs = readAsset("filter.js");
+        iosDarkCss = readAsset("ios_dark.css");
+
+        bindViews();
+        configureSystemBars();
+        configureWebView();
+        configureActions();
+        updateFocusUi();
+        updateTabState("/");
+
+        if (state == null || web.restoreState(state) == null) {
+            web.loadUrl("https://www.instagram.com/");
         }
+    }
 
-        web = new WebView(this);
-        setContentView(web);
+    private void bindViews() {
+        rootContainer = findViewById(R.id.rootContainer);
+        topBar = findViewById(R.id.topBar);
+        topBarDivider = findViewById(R.id.topBarDivider);
+        loadProgressBar = findViewById(R.id.loadProgressBar);
+        bottomBarDivider = findViewById(R.id.bottomBarDivider);
+        bottomTabBar = findViewById(R.id.bottomTabBar);
+        homeLogoGroup = findViewById(R.id.homeLogoGroup);
+        btnBack = findViewById(R.id.btnBack);
+        topBarTitle = findViewById(R.id.topBarTitle);
+        btnFocusToggle = findViewById(R.id.btnFocusToggle);
+        iconFocusToggle = findViewById(R.id.iconFocusToggle);
+        labelFocusToggle = findViewById(R.id.labelFocusToggle);
+        btnActivity = findViewById(R.id.btnActivity);
+        btnDirect = findViewById(R.id.btnDirect);
+        web = findViewById(R.id.webView);
 
+        tabHome = findViewById(R.id.tabHome);
+        tabSearch = findViewById(R.id.tabSearch);
+        tabCreate = findViewById(R.id.tabCreate);
+        tabReels = findViewById(R.id.tabReels);
+        tabProfile = findViewById(R.id.tabProfile);
+        iconHome = findViewById(R.id.iconHome);
+        iconSearch = findViewById(R.id.iconSearch);
+        iconReels = findViewById(R.id.iconReels);
+        iconProfile = findViewById(R.id.iconProfile);
+    }
+
+    private void configureSystemBars() {
+        Window window = getWindow();
+        window.setStatusBarColor(Color.BLACK);
+        window.setNavigationBarColor(Color.BLACK);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(true);
+        }
+        rootContainer.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.graphics.Insets sys = insets.getInsets(WindowInsets.Type.systemBars());
+                v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
+                return WindowInsets.CONSUMED;
+            }
+            return insets;
+        });
+    }
+
+    private void configureWebView() {
+        web.setBackgroundColor(Color.BLACK);
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
+        ws.setDatabaseEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setUserAgentString(ws.getUserAgentString().replace("; wv", ""));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ws.setForceDark(WebSettings.FORCE_DARK_ON);
+        }
         CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+
+        web.addJavascriptInterface(new PrismBridge(), "PrismBridge");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -48,12 +196,39 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageStarted(WebView v, String url, Bitmap favicon) {
+                if (url != null && isInstagram(Uri.parse(url))) {
+                    injectThemeAndFilter(v);
+                }
+            }
+
+            @Override
             public void onPageFinished(WebView v, String url) {
-                if (isInstagram(Uri.parse(url))) v.evaluateJavascript(filterJs, null);
+                if (url != null && isInstagram(Uri.parse(url))) {
+                    injectThemeAndFilter(v);
+                    pushConfigToWeb();
+                }
             }
         });
 
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int newProgress) {
+                if (newProgress >= 100) {
+                    loadProgressBar.animate()
+                            .scaleX(1f)
+                            .setDuration(120)
+                            .withEndAction(() -> {
+                                loadProgressBar.setVisibility(View.INVISIBLE);
+                                loadProgressBar.setScaleX(0f);
+                            })
+                            .start();
+                } else {
+                    loadProgressBar.setVisibility(View.VISIBLE);
+                    loadProgressBar.animate().scaleX(Math.max(0.08f, newProgress / 100f)).setDuration(100).start();
+                }
+            }
+
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
@@ -67,9 +242,359 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+    }
 
-        if (state == null || web.restoreState(state) == null) {
-            web.loadUrl("https://www.instagram.com/");
+    private void configureActions() {
+        homeLogoGroup.setOnClickListener(v -> {
+            haptic(v);
+            showIosSettingsSheet();
+        });
+
+        btnBack.setOnClickListener(v -> {
+            haptic(v);
+            if (web.canGoBack()) {
+                web.goBack();
+            } else {
+                navigate("/");
+            }
+        });
+
+        btnFocusToggle.setOnClickListener(v -> {
+            haptic(v);
+            bounce(v);
+            focusMode = !focusMode;
+            prefs.edit().putBoolean(KEY_FOCUS, focusMode).apply();
+            updateFocusUi();
+            pushConfigToWeb();
+        });
+
+        btnFocusToggle.setOnLongClickListener(v -> {
+            haptic(v);
+            showIosSettingsSheet();
+            return true;
+        });
+
+        btnActivity.setOnClickListener(v -> {
+            haptic(v);
+            bounce(v);
+            navigate("/accounts/activity/");
+        });
+
+        btnDirect.setOnClickListener(v -> {
+            haptic(v);
+            bounce(v);
+            navigate("/direct/inbox/");
+        });
+
+        tabHome.setOnClickListener(v -> {
+            haptic(v);
+            bounce(iconHome);
+            if ("/".equals(currentPath)) {
+                web.evaluateJavascript("window.scrollTo({top:0,behavior:'smooth'});", null);
+            } else {
+                navigate("/");
+            }
+        });
+
+        tabSearch.setOnClickListener(v -> {
+            haptic(v);
+            bounce(iconSearch);
+            navigate("/explore/");
+        });
+
+        tabCreate.setOnClickListener(v -> {
+            haptic(v);
+            bounce(v.findViewById(R.id.iconCreate));
+            web.evaluateJavascript(
+                "(function(){" +
+                "var b=document.querySelector('svg[aria-label=\"New post\"],svg[aria-label=\"Create\"]');" +
+                "if(b&&b.closest('a,button,[role=\"button\"]')){b.closest('a,button,[role=\"button\"]').click();return;}" +
+                "location.href='/create/select/';" +
+                "})();", null);
+        });
+
+        tabReels.setOnClickListener(v -> {
+            haptic(v);
+            bounce(iconReels);
+            navigate("/reels/");
+        });
+
+        tabProfile.setOnClickListener(v -> {
+            haptic(v);
+            bounce(iconProfile);
+            navigate(detectedProfilePath);
+        });
+    }
+
+    private void navigate(String path) {
+        String safe = path.startsWith("http") ? path : "https://www.instagram.com" + path;
+        web.loadUrl(safe);
+    }
+
+    private void updateFocusUi() {
+        if (focusMode) {
+            btnFocusToggle.setBackgroundResource(R.drawable.bg_focus_pill_on);
+            iconFocusToggle.setImageResource(R.drawable.ic_focus_on);
+            labelFocusToggle.setText("Focus");
+            labelFocusToggle.setTextColor(getResources().getColor(R.color.ios_blue, getTheme()));
+        } else {
+            btnFocusToggle.setBackgroundResource(R.drawable.bg_focus_pill_off);
+            iconFocusToggle.setImageResource(R.drawable.ic_focus_off);
+            labelFocusToggle.setText("All");
+            labelFocusToggle.setTextColor(getResources().getColor(R.color.ios_text_secondary, getTheme()));
+        }
+        tabReels.setVisibility((focusMode && hideReels) ? View.GONE : View.VISIBLE);
+    }
+
+    private void updateTabState(String path) {
+        currentPath = path == null ? "/" : path;
+        boolean isHome = "/".equals(currentPath);
+        boolean isSearch = currentPath.startsWith("/explore");
+        boolean isReels = currentPath.startsWith("/reels");
+        boolean isDirect = currentPath.startsWith("/direct");
+        boolean isActivity = currentPath.startsWith("/accounts/activity");
+        boolean isProfile = currentPath.equals(detectedProfilePath)
+                || (currentPath.matches("^/[A-Za-z0-9._]+/$") && !isSearch && !isReels);
+
+        iconHome.setImageResource(isHome ? R.drawable.ic_home_filled : R.drawable.ic_home_outline);
+        iconSearch.setImageResource(isSearch ? R.drawable.ic_search_filled : R.drawable.ic_search_outline);
+        iconReels.setImageResource(isReels ? R.drawable.ic_reels_filled : R.drawable.ic_reels_outline);
+        btnActivity.setImageResource(isActivity ? R.drawable.ic_heart_filled : R.drawable.ic_heart_outline);
+
+        if (profileBitmapActive != null && profileBitmapIdle != null) {
+            iconProfile.setImageBitmap(isProfile ? profileBitmapActive : profileBitmapIdle);
+        } else {
+            iconProfile.setImageResource(isProfile ? R.drawable.ic_profile_filled : R.drawable.ic_profile_outline);
+        }
+
+        // Contextual iOS top bar title & back button
+        if (isHome) {
+            homeLogoGroup.setVisibility(View.VISIBLE);
+            btnBack.setVisibility(View.GONE);
+            topBarTitle.setVisibility(View.GONE);
+            btnActivity.setVisibility(View.VISIBLE);
+            btnDirect.setVisibility(View.VISIBLE);
+        } else {
+            homeLogoGroup.setVisibility(View.GONE);
+            btnBack.setVisibility(View.VISIBLE);
+            topBarTitle.setVisibility(View.VISIBLE);
+            btnActivity.setVisibility(View.GONE);
+            btnDirect.setVisibility(isDirect ? View.GONE : View.VISIBLE);
+
+            if (isSearch) {
+                topBarTitle.setText("Search");
+            } else if (isReels) {
+                topBarTitle.setText("Reels");
+            } else if (isDirect) {
+                topBarTitle.setText("Messages");
+            } else if (isActivity) {
+                topBarTitle.setText("Notifications");
+            } else if (currentPath.startsWith("/create")) {
+                topBarTitle.setText("New Post");
+            } else if (currentPath.matches("^/[A-Za-z0-9._]+/$")) {
+                topBarTitle.setText(currentPath.replace("/", ""));
+            } else {
+                topBarTitle.setText("Instagram");
+            }
+        }
+    }
+
+    private void showIosSettingsSheet() {
+        Dialog dialog = new Dialog(this, R.style.Theme_PrismInsta_iOSSheet);
+        dialog.setContentView(R.layout.dialog_ios_settings);
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+            w.setGravity(Gravity.BOTTOM);
+        }
+
+        Switch swMaster = dialog.findViewById(R.id.switchFocusMaster);
+        Switch swReels = dialog.findViewById(R.id.switchHideReels);
+        Switch swHome = dialog.findViewById(R.id.switchHideHomeFeed);
+        Switch swExplore = dialog.findViewById(R.id.switchHideExplore);
+
+        swMaster.setChecked(focusMode);
+        swReels.setChecked(hideReels);
+        swHome.setChecked(hideHomeFeed);
+        swExplore.setChecked(hideExplore);
+
+        dialog.findViewById(R.id.rowFocusMaster).setOnClickListener(v -> {
+            haptic(v);
+            focusMode = !focusMode;
+            swMaster.setChecked(focusMode);
+            prefs.edit().putBoolean(KEY_FOCUS, focusMode).apply();
+            updateFocusUi();
+            pushConfigToWeb();
+        });
+
+        dialog.findViewById(R.id.rowHideReels).setOnClickListener(v -> {
+            haptic(v);
+            hideReels = !hideReels;
+            swReels.setChecked(hideReels);
+            prefs.edit().putBoolean(KEY_HIDE_REELS, hideReels).apply();
+            updateFocusUi();
+            pushConfigToWeb();
+        });
+
+        dialog.findViewById(R.id.rowHideHomeFeed).setOnClickListener(v -> {
+            haptic(v);
+            hideHomeFeed = !hideHomeFeed;
+            swHome.setChecked(hideHomeFeed);
+            prefs.edit().putBoolean(KEY_HIDE_HOME, hideHomeFeed).apply();
+            pushConfigToWeb();
+        });
+
+        dialog.findViewById(R.id.rowHideExplore).setOnClickListener(v -> {
+            haptic(v);
+            hideExplore = !hideExplore;
+            swExplore.setChecked(hideExplore);
+            prefs.edit().putBoolean(KEY_HIDE_EXPLORE, hideExplore).apply();
+            pushConfigToWeb();
+        });
+
+        dialog.findViewById(R.id.btnSheetReload).setOnClickListener(v -> {
+            haptic(v);
+            dialog.dismiss();
+            web.reload();
+        });
+
+        dialog.findViewById(R.id.btnSheetCancel).setOnClickListener(v -> {
+            haptic(v);
+            dialog.dismiss();
+        });
+
+        dialog.show();
+    }
+
+    private void injectThemeAndFilter(WebView v) {
+        String configJson = buildConfigJson();
+        String js = "window.__prismConfig=" + configJson + ";"
+                + filterJs
+                + "\nif(window.__prismInjectCss){window.__prismInjectCss(" + JSONObject.quote(iosDarkCss) + ");}";
+        v.evaluateJavascript(js, null);
+    }
+
+    private void pushConfigToWeb() {
+        String js = "if(window.__prismApplyConfig){window.__prismApplyConfig(" + buildConfigJson() + ");}";
+        web.evaluateJavascript(js, null);
+    }
+
+    private String buildConfigJson() {
+        return "{\"focusMode\":" + focusMode
+                + ",\"hideReels\":" + hideReels
+                + ",\"hideHomeFeed\":" + hideHomeFeed
+                + ",\"hideExplore\":" + hideExplore + "}";
+    }
+
+    private void bounce(View v) {
+        v.animate().cancel();
+        v.setScaleX(0.86f);
+        v.setScaleY(0.86f);
+        v.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(220)
+                .setInterpolator(new OvershootInterpolator(2.4f))
+                .start();
+    }
+
+    private void haptic(View v) {
+        v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+    }
+
+    private void loadAvatarAsync(String avatarUrl) {
+        if (avatarUrl == null || avatarUrl.isEmpty() || avatarUrl.equals(loadedAvatarUrl)) return;
+        loadedAvatarUrl = avatarUrl;
+        new Thread(() -> {
+            try {
+                HttpURLConnection conn = (HttpURLConnection) new URL(avatarUrl).openConnection();
+                conn.setConnectTimeout(4000);
+                conn.setReadTimeout(4000);
+                try (InputStream in = conn.getInputStream()) {
+                    Bitmap raw = BitmapFactory.decodeStream(in);
+                    if (raw == null) return;
+                    Bitmap idle = createCircularAvatar(raw, false);
+                    Bitmap active = createCircularAvatar(raw, true);
+                    runOnUiThread(() -> {
+                        profileBitmapIdle = idle;
+                        profileBitmapActive = active;
+                        updateTabState(currentPath);
+                    });
+                }
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
+    private Bitmap createCircularAvatar(Bitmap src, boolean activeRing) {
+        int size = 96;
+        Bitmap scaled = Bitmap.createScaledBitmap(src, size, size, true);
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(out);
+
+        float radius = size / 2f;
+        float imgRadius = activeRing ? radius - 10f : radius - 4f;
+
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setShader(new BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        canvas.drawCircle(radius, radius, imgRadius, paint);
+
+        if (activeRing) {
+            Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ring.setStyle(Paint.Style.STROKE);
+            ring.setStrokeWidth(5f);
+            ring.setColor(Color.parseColor("#F5F5F5"));
+            canvas.drawCircle(radius, radius, radius - 3f, ring);
+        }
+        return out;
+    }
+
+    private final class PrismBridge {
+        @JavascriptInterface
+        public void onRouteChanged(String path, boolean fullscreen) {
+            runOnUiThread(() -> {
+                updateTabState(path);
+                int chromeVis = fullscreen ? View.GONE : View.VISIBLE;
+                topBar.setVisibility(chromeVis);
+                topBarDivider.setVisibility(chromeVis);
+                bottomBarDivider.setVisibility(chromeVis);
+                bottomTabBar.setVisibility(chromeVis);
+            });
+        }
+
+        @JavascriptInterface
+        public void onScrollState(boolean scrolled) {
+            runOnUiThread(() ->
+                topBarDivider.animate().alpha(scrolled ? 1f : 0f).setDuration(140).start()
+            );
+        }
+
+        @JavascriptInterface
+        public void onProfileDetected(String profilePath, String avatarUrl) {
+            runOnUiThread(() -> {
+                if (profilePath != null && profilePath.startsWith("/")) {
+                    detectedProfilePath = profilePath;
+                }
+                loadAvatarAsync(avatarUrl);
+            });
+        }
+
+        @JavascriptInterface
+        public void onToggleFocusFromWeb() {
+            runOnUiThread(() -> {
+                focusMode = false;
+                prefs.edit().putBoolean(KEY_FOCUS, false).apply();
+                updateFocusUi();
+                pushConfigToWeb();
+            });
+        }
+    }
+
+    private String readAsset(String name) {
+        try (InputStream in = getAssets().open(name);
+             Scanner s = new Scanner(in, StandardCharsets.UTF_8.name())) {
+            return s.useDelimiter("\\A").hasNext() ? s.next() : "";
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
         }
     }
 
