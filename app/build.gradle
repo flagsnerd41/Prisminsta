@@ -1,12 +1,36 @@
 plugins { id 'com.android.application' }
+
+def ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toInteger() ?: 1
+def ksPath = System.getenv("DEBUG_KEYSTORE_PATH")
+
 android {
     namespace 'com.prism.insta'
     compileSdk 34
+
     defaultConfig {
         applicationId 'com.prism.insta'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode ciRunNumber
+        versionName "1.0.${ciRunNumber}"
+    }
+
+    signingConfigs {
+        if (ksPath && new File(ksPath).exists()) {
+            debug {
+                storeFile file(ksPath)
+                storePassword System.getenv("DEBUG_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("DEBUG_KEY_ALIAS")
+                keyPassword System.getenv("DEBUG_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            if (ksPath && new File(ksPath).exists()) {
+                signingConfig signingConfigs.debug
+            }
+        }
     }
 }
