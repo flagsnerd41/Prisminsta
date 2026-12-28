@@ -48,21 +48,44 @@
     }
   }
 
-  // Hide Instagram web's fixed bottom navigation bar so our native iOS tab bar is the sole bar
+  // Hide Instagram web's bottom navigation bar reliably (fixed, sticky, or flex-bottom)
   function hideWebBottomBar() {
     var path = location.pathname;
     if (path.indexOf('/stories/') === 0) return;
 
-    var homeLink = document.querySelector('a[href="/"] svg[aria-label="Home"]');
-    if (!homeLink) return;
-    var el = homeLink.closest('a');
-    for (var i = 0; i < 6 && el && el.parentElement; i++) {
-      var cs = getComputedStyle(el);
-      if (cs.position === 'fixed' && parseFloat(cs.bottom) <= 2 && el.getBoundingClientRect().height < 90) {
-        el.style.setProperty('display', 'none', 'important');
-        break;
+    var anchors = document.querySelectorAll('a[href="/"], a[href="/explore/"], a[href="/reels/"]');
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+
+    for (var i = 0; i < anchors.length; i++) {
+      var a = anchors[i];
+      var ar = a.getBoundingClientRect();
+      if (ar.width === 0 || ar.height === 0) continue;
+      // Only consider anchors sitting in the bottom ~110px strip of the viewport
+      if (ar.bottom < vh - 10 || ar.top < vh - 110) continue;
+
+      var el = a;
+      var bestBar = null;
+      for (var d = 0; d < 10 && el && el !== document.body && el !== document.documentElement; d++) {
+        var r = el.getBoundingClientRect();
+        var hasExplore = el.querySelector('a[href="/explore/"]');
+        var hasReelsOrDm = el.querySelector('a[href="/reels/"], a[href="/direct/inbox/"]');
+        if (r.height >= 36 && r.height <= 96 && r.width >= vw * 0.7 && (hasExplore || hasReelsOrDm)) {
+          bestBar = el;
+          var cs = getComputedStyle(el);
+          if (cs.position === 'fixed' || cs.position === 'sticky' || cs.position === 'absolute') {
+            break;
+          }
+        }
+        el = el.parentElement;
       }
-      el = el.parentElement;
+      if (bestBar) {
+        bestBar.setAttribute('data-pi-hidden-bar', '1');
+        bestBar.style.setProperty('display', 'none', 'important');
+        bestBar.style.setProperty('height', '0px', 'important');
+        bestBar.style.setProperty('visibility', 'hidden', 'important');
+        bestBar.style.setProperty('pointer-events', 'none', 'important');
+      }
     }
   }
 

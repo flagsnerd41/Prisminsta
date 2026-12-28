@@ -114,6 +114,19 @@ button,
   -webkit-tap-highlight-color: transparent !important;
 }
 
+/* Override Instagram Web indigo/purple accent buttons with authentic iOS blue */
+button[class*="_aswp"],
+button[class*="_acan"][class*="_acap"] {
+  background-color: #0095f6 !important;
+  border-radius: 8px !important;
+}
+[data-pi-hidden-bar="1"] {
+  display: none !important;
+  height: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 /* Smooth rounded avatars & Stories tray */
 canvas + img,
 img[alt*="profile picture"],

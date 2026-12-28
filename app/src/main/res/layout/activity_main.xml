@@ -32,11 +32,10 @@
                 android:layout_height="wrap_content"
                 android:text="Instagram"
                 android:textColor="@color/ios_text_primary"
-                android:textSize="27sp"
-                android:textStyle="bold"
-                android:fontFamily="cursive"
+                android:textSize="30sp"
+                android:fontFamily="@font/grand_hotel"
                 android:includeFontPadding="false"
-                android:letterSpacing="-0.01" />
+                android:paddingTop="2dp" />
 
             <ImageView
                 android:layout_width="14dp"
