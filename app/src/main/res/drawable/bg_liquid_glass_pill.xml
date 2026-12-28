@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Subtle outer rim specular border (brighter at top-left, soft at bottom) -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="32dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#4DFFFFFF"
+                android:centerColor="#1AFFFFFF"
+                android:endColor="#29FFFFFF" />
+        </shape>
+    </item>
+    <!-- Inner frosted dark liquid glass fill -->
+    <item
+        android:top="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="31dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#CC26262A"
+                android:centerColor="#C4161618"
+                android:endColor="#CC121214" />
+        </shape>
+    </item>
+    <!-- Subtle top glass sheen highlight -->
+    <item
+        android:top="1dp"
+        android:left="18dp"
+        android:right="18dp"
+        android:bottom="34dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="28dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#1EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

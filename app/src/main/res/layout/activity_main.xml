@@ -1,30 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@color/ios_bg_primary">
 
-    <!-- iOS Navigation Top Bar -->
+    <!-- Full-bleed WebView scrolls underneath floating Liquid Glass chrome -->
+    <WebView
+        android:id="@+id/webView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/ios_bg_primary"
+        android:overScrollMode="never"
+        android:scrollbars="none" />
+
+    <!-- Soft top edge fade scrim behind floating header -->
+    <View
+        android:id="@+id/topScrim"
+        android:layout_width="match_parent"
+        android:layout_height="96dp"
+        android:layout_gravity="top"
+        android:background="@drawable/bg_liquid_glass_top_scrim" />
+
+    <!-- Floating iOS 26 Liquid Glass Header -->
     <FrameLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:background="@color/ios_bg_primary"
-        android:paddingStart="16dp"
-        android:paddingEnd="12dp">
+        android:layout_height="52dp"
+        android:layout_gravity="top"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp">
 
-        <!-- Home Header: Instagram Wordmark + Chevron -->
+        <!-- Left: Circular Glass Create (+) on Home, or Back Chevron (<) on sub-pages -->
+        <ImageButton
+            android:id="@+id/btnTopLeftCreate"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_gravity="start|center_vertical"
+            android:background="@drawable/bg_liquid_glass_circle"
+            android:elevation="6dp"
+            android:padding="9dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_plus_ios"
+            android:contentDescription="Create" />
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_gravity="start|center_vertical"
+            android:background="@drawable/bg_liquid_glass_circle"
+            android:elevation="6dp"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_back_ios"
+            android:visibility="gone"
+            android:contentDescription="Back" />
+
+        <!-- Center: Authentic Grand Hotel Instagram Wordmark + Chevron (Home) -->
         <LinearLayout
             android:id="@+id/homeLogoGroup"
             android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_gravity="start|center_vertical"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:paddingEnd="8dp">
+            android:paddingStart="10dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:clickable="true"
+            android:focusable="true">
 
             <TextView
                 android:id="@+id/wordmarkText"
@@ -35,38 +81,27 @@
                 android:textSize="30sp"
                 android:fontFamily="@font/grand_hotel"
                 android:includeFontPadding="false"
-                android:paddingTop="2dp" />
+                android:shadowColor="#80000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="4" />
 
             <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
                 android:layout_marginStart="4dp"
                 android:layout_marginTop="2dp"
                 android:src="@drawable/ic_chevron_down"
                 android:contentDescription="PrismInsta menu" />
         </LinearLayout>
 
-        <!-- Sub-page Back Button -->
-        <ImageButton
-            android:id="@+id/btnBack"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_gravity="start|center_vertical"
-            android:layout_marginStart="-6dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:padding="6dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_back_ios"
-            android:visibility="gone"
-            android:contentDescription="Back" />
-
-        <!-- Sub-page Centered Title -->
+        <!-- Center: Sub-page Title -->
         <TextView
             android:id="@+id/topBarTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:maxWidth="200dp"
+            android:maxWidth="170dp"
             android:singleLine="true"
             android:ellipsize="end"
             android:text=""
@@ -74,9 +109,13 @@
             android:textSize="17sp"
             android:fontFamily="sans-serif-medium"
             android:letterSpacing="-0.02"
+            android:shadowColor="#80000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="4"
             android:visibility="gone" />
 
-        <!-- Right Action Icons: Focus Pill, Heart (Activity), DM -->
+        <!-- Right: Liquid Glass Focus Pill + Heart Circle -->
         <LinearLayout
             android:id="@+id/topRightActions"
             android:layout_width="wrap_content"
@@ -88,12 +127,13 @@
             <LinearLayout
                 android:id="@+id/btnFocusToggle"
                 android:layout_width="wrap_content"
-                android:layout_height="28dp"
-                android:layout_marginEnd="6dp"
-                android:paddingStart="9dp"
-                android:paddingEnd="9dp"
+                android:layout_height="32dp"
+                android:layout_marginEnd="8dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
+                android:elevation="6dp"
                 android:background="@drawable/bg_focus_pill_on"
                 android:clickable="true"
                 android:focusable="true">
@@ -119,169 +159,149 @@
 
             <ImageButton
                 android:id="@+id/btnActivity"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:padding="8dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_liquid_glass_circle"
+                android:elevation="6dp"
+                android:padding="9dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_heart_outline"
                 android:contentDescription="Notifications" />
-
-            <ImageButton
-                android:id="@+id/btnDirect"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="2dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:padding="8dp"
-                android:scaleType="centerInside"
-                android:src="@drawable/ic_dm_outline"
-                android:contentDescription="Messages" />
         </LinearLayout>
     </FrameLayout>
 
-    <!-- Scroll-edge hairline divider (appears when scrolled, like iOS UINavigationBar) -->
+    <!-- Thin Instagram Gradient Loading Bar right under top bar -->
     <View
-        android:id="@+id/topBarDivider"
-        android:layout_width="match_parent"
-        android:layout_height="0.5dp"
-        android:background="@color/ios_separator"
-        android:alpha="0.0" />
-
-    <!-- Instagram Gradient Loading Bar -->
-    <FrameLayout
+        android:id="@+id/loadProgressBar"
         android:layout_width="match_parent"
         android:layout_height="2dp"
-        android:background="@color/ios_bg_primary">
+        android:layout_gravity="top"
+        android:background="@drawable/bg_progress_gradient"
+        android:pivotX="0%"
+        android:scaleX="0"
+        android:visibility="invisible" />
 
-        <View
-            android:id="@+id/loadProgressBar"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/bg_progress_gradient"
-            android:pivotX="0%"
-            android:scaleX="0"
-            android:visibility="invisible" />
-    </FrameLayout>
-
-    <!-- Main WebView Container -->
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="@color/ios_bg_primary">
-
-        <WebView
-            android:id="@+id/webView"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@color/ios_bg_primary"
-            android:overScrollMode="never"
-            android:scrollbars="none" />
-    </FrameLayout>
-
-    <!-- Bottom Tab Bar Hairline -->
+    <!-- Soft bottom edge fade scrim behind floating pill -->
     <View
-        android:id="@+id/bottomBarDivider"
+        android:id="@+id/bottomScrim"
         android:layout_width="match_parent"
-        android:layout_height="0.5dp"
-        android:background="@color/ios_separator" />
+        android:layout_height="108dp"
+        android:layout_gravity="bottom"
+        android:background="@drawable/bg_liquid_glass_bottom_scrim" />
 
-    <!-- iOS Bottom Tab Bar -->
-    <LinearLayout
-        android:id="@+id/bottomTabBar"
+    <!-- Floating iOS 26 Liquid Glass Tab Bar Capsule -->
+    <FrameLayout
+        android:id="@+id/floatingPillContainer"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:background="@color/ios_tab_bar_bg"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:baselineAligned="false">
+        android:layout_height="60dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginStart="18dp"
+        android:layout_marginEnd="18dp"
+        android:layout_marginBottom="14dp"
+        android:background="@drawable/bg_liquid_glass_pill"
+        android:elevation="16dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:padding="5dp">
 
-        <FrameLayout
-            android:id="@+id/tabHome"
-            android:layout_width="0dp"
+        <!-- Sliding Liquid Glass Active Tab Bubble Indicator -->
+        <View
+            android:id="@+id/activeTabBubble"
+            android:layout_width="64dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true">
-            <ImageView
-                android:id="@+id/iconHome"
-                android:layout_width="25dp"
-                android:layout_height="25dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_home_filled"
-                android:contentDescription="Home" />
-        </FrameLayout>
+            android:layout_gravity="start|center_vertical"
+            android:background="@drawable/bg_liquid_glass_bubble" />
 
-        <FrameLayout
-            android:id="@+id/tabSearch"
-            android:layout_width="0dp"
+        <!-- Tab Row (2026 Instagram iOS Order: Home, Reels, DMs, Search, Profile) -->
+        <LinearLayout
+            android:id="@+id/bottomTabBar"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true">
-            <ImageView
-                android:id="@+id/iconSearch"
-                android:layout_width="25dp"
-                android:layout_height="25dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_search_outline"
-                android:contentDescription="Search" />
-        </FrameLayout>
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
 
-        <FrameLayout
-            android:id="@+id/tabCreate"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true">
-            <ImageView
-                android:id="@+id/iconCreate"
-                android:layout_width="25dp"
-                android:layout_height="25dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_create_outline"
-                android:contentDescription="Create" />
-        </FrameLayout>
+            <FrameLayout
+                android:id="@+id/tabHome"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true">
+                <ImageView
+                    android:id="@+id/iconHome"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_home_filled"
+                    android:contentDescription="Home" />
+            </FrameLayout>
 
-        <FrameLayout
-            android:id="@+id/tabReels"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true"
-            android:visibility="gone">
-            <ImageView
-                android:id="@+id/iconReels"
-                android:layout_width="25dp"
-                android:layout_height="25dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_reels_outline"
-                android:contentDescription="Reels" />
-        </FrameLayout>
+            <FrameLayout
+                android:id="@+id/tabReels"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:visibility="gone">
+                <ImageView
+                    android:id="@+id/iconReels"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_reels_outline"
+                    android:contentDescription="Reels" />
+            </FrameLayout>
 
-        <FrameLayout
-            android:id="@+id/tabProfile"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true">
-            <ImageView
-                android:id="@+id/iconProfile"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_profile_outline"
-                android:contentDescription="Profile" />
-        </FrameLayout>
-    </LinearLayout>
+            <FrameLayout
+                android:id="@+id/tabDirect"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true">
+                <ImageView
+                    android:id="@+id/iconDirect"
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_dm_outline"
+                    android:contentDescription="Messages" />
+            </FrameLayout>
 
-</LinearLayout>
+            <FrameLayout
+                android:id="@+id/tabSearch"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true">
+                <ImageView
+                    android:id="@+id/iconSearch"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_search_outline"
+                    android:contentDescription="Search" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/tabProfile"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true">
+                <ImageView
+                    android:id="@+id/iconProfile"
+                    android:layout_width="25dp"
+                    android:layout_height="25dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_profile_outline"
+                    android:contentDescription="Profile" />
+            </FrameLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+</FrameLayout>

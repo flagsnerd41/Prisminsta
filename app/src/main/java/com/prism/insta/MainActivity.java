@@ -18,9 +18,11 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -30,6 +32,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -67,31 +70,36 @@ public class MainActivity extends Activity {
     private String loadedAvatarUrl = "";
     private Bitmap profileBitmapActive = null;
     private Bitmap profileBitmapIdle = null;
+    private View activeTabView;
+    private boolean isTabBarCollapsed = false;
 
-    // Native iOS chrome views
+    // Native iOS 26 Liquid Glass views
     private View rootContainer;
+    private View topScrim;
     private View topBar;
-    private View topBarDivider;
     private View loadProgressBar;
-    private View bottomBarDivider;
-    private View bottomTabBar;
+    private View bottomScrim;
+    private FrameLayout floatingPillContainer;
+    private View activeTabBubble;
+    private LinearLayout bottomTabBar;
     private View homeLogoGroup;
+    private ImageButton btnTopLeftCreate;
     private ImageButton btnBack;
     private TextView topBarTitle;
     private LinearLayout btnFocusToggle;
     private ImageView iconFocusToggle;
     private TextView labelFocusToggle;
     private ImageButton btnActivity;
-    private ImageButton btnDirect;
 
     private View tabHome;
-    private View tabSearch;
-    private View tabCreate;
     private View tabReels;
+    private View tabDirect;
+    private View tabSearch;
     private View tabProfile;
     private ImageView iconHome;
-    private ImageView iconSearch;
     private ImageView iconReels;
+    private ImageView iconDirect;
+    private ImageView iconSearch;
     private ImageView iconProfile;
 
     @Override
@@ -115,6 +123,9 @@ public class MainActivity extends Activity {
         updateFocusUi();
         updateTabState("/");
 
+        // Position sliding Liquid Glass bubble once laid out
+        floatingPillContainer.post(() -> moveBubbleTo(activeTabView, false));
+
         if (state == null || web.restoreState(state) == null) {
             web.loadUrl("https://www.instagram.com/");
         }
@@ -122,50 +133,80 @@ public class MainActivity extends Activity {
 
     private void bindViews() {
         rootContainer = findViewById(R.id.rootContainer);
+        topScrim = findViewById(R.id.topScrim);
         topBar = findViewById(R.id.topBar);
-        topBarDivider = findViewById(R.id.topBarDivider);
         loadProgressBar = findViewById(R.id.loadProgressBar);
-        bottomBarDivider = findViewById(R.id.bottomBarDivider);
+        bottomScrim = findViewById(R.id.bottomScrim);
+        floatingPillContainer = findViewById(R.id.floatingPillContainer);
+        activeTabBubble = findViewById(R.id.activeTabBubble);
         bottomTabBar = findViewById(R.id.bottomTabBar);
         homeLogoGroup = findViewById(R.id.homeLogoGroup);
+        btnTopLeftCreate = findViewById(R.id.btnTopLeftCreate);
         btnBack = findViewById(R.id.btnBack);
         topBarTitle = findViewById(R.id.topBarTitle);
         btnFocusToggle = findViewById(R.id.btnFocusToggle);
         iconFocusToggle = findViewById(R.id.iconFocusToggle);
         labelFocusToggle = findViewById(R.id.labelFocusToggle);
         btnActivity = findViewById(R.id.btnActivity);
-        btnDirect = findViewById(R.id.btnDirect);
         web = findViewById(R.id.webView);
 
         tabHome = findViewById(R.id.tabHome);
-        tabSearch = findViewById(R.id.tabSearch);
-        tabCreate = findViewById(R.id.tabCreate);
         tabReels = findViewById(R.id.tabReels);
+        tabDirect = findViewById(R.id.tabDirect);
+        tabSearch = findViewById(R.id.tabSearch);
         tabProfile = findViewById(R.id.tabProfile);
         iconHome = findViewById(R.id.iconHome);
-        iconSearch = findViewById(R.id.iconSearch);
         iconReels = findViewById(R.id.iconReels);
+        iconDirect = findViewById(R.id.iconDirect);
+        iconSearch = findViewById(R.id.iconSearch);
         iconProfile = findViewById(R.id.iconProfile);
+        activeTabView = tabHome;
     }
 
     private void configureSystemBars() {
         Window window = getWindow();
-        window.setStatusBarColor(Color.BLACK);
-        window.setNavigationBarColor(Color.BLACK);
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.setNavigationBarContrastEnforced(false);
+            window.setStatusBarContrastEnforced(false);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(true);
+            window.setDecorFitsSystemWindows(false);
         }
+
+        final int baseBottomMargin = dp(14);
+        final int barHeight = dp(52);
         rootContainer.setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 android.graphics.Insets sys = insets.getInsets(WindowInsets.Type.systemBars());
-                v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
+                setTopMargin(topBar, sys.top + dp(4));
+                setTopMargin(loadProgressBar, sys.top + barHeight + dp(2));
+                ViewGroup.LayoutParams scrimLp = topScrim.getLayoutParams();
+                scrimLp.height = sys.top + dp(78);
+                topScrim.setLayoutParams(scrimLp);
+
+                ViewGroup.LayoutParams botScrimLp = bottomScrim.getLayoutParams();
+                botScrimLp.height = sys.bottom + dp(96);
+                bottomScrim.setLayoutParams(botScrimLp);
+
+                FrameLayout.LayoutParams pillLp = (FrameLayout.LayoutParams) floatingPillContainer.getLayoutParams();
+                pillLp.bottomMargin = sys.bottom + baseBottomMargin;
+                floatingPillContainer.setLayoutParams(pillLp);
                 return WindowInsets.CONSUMED;
             }
             return insets;
         });
+    }
+
+    private void setTopMargin(View v, int topPx) {
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+        lp.topMargin = topPx;
+        v.setLayoutParams(lp);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void configureWebView() {
@@ -247,11 +288,24 @@ public class MainActivity extends Activity {
     private void configureActions() {
         homeLogoGroup.setOnClickListener(v -> {
             haptic(v);
+            bounce(v);
             showIosSettingsSheet();
+        });
+
+        btnTopLeftCreate.setOnClickListener(v -> {
+            haptic(v);
+            bounce(v);
+            web.evaluateJavascript(
+                "(function(){" +
+                "var b=document.querySelector('svg[aria-label=\"New post\"],svg[aria-label=\"Create\"]');" +
+                "if(b&&b.closest('a,button,[role=\"button\"]')){b.closest('a,button,[role=\"button\"]').click();return;}" +
+                "location.href='/create/select/';" +
+                "})();", null);
         });
 
         btnBack.setOnClickListener(v -> {
             haptic(v);
+            bounce(v);
             if (web.canGoBack()) {
                 web.goBack();
             } else {
@@ -280,48 +334,48 @@ public class MainActivity extends Activity {
             navigate("/accounts/activity/");
         });
 
-        btnDirect.setOnClickListener(v -> {
-            haptic(v);
-            bounce(v);
-            navigate("/direct/inbox/");
-        });
-
+        // 2026 Instagram iOS Floating Liquid Glass Tab Order: Home, Reels, DMs, Search, Profile
         tabHome.setOnClickListener(v -> {
             haptic(v);
             bounce(iconHome);
+            expandTabBar();
             if ("/".equals(currentPath)) {
                 web.evaluateJavascript("window.scrollTo({top:0,behavior:'smooth'});", null);
             } else {
+                moveBubbleTo(tabHome, true);
                 navigate("/");
             }
-        });
-
-        tabSearch.setOnClickListener(v -> {
-            haptic(v);
-            bounce(iconSearch);
-            navigate("/explore/");
-        });
-
-        tabCreate.setOnClickListener(v -> {
-            haptic(v);
-            bounce(v.findViewById(R.id.iconCreate));
-            web.evaluateJavascript(
-                "(function(){" +
-                "var b=document.querySelector('svg[aria-label=\"New post\"],svg[aria-label=\"Create\"]');" +
-                "if(b&&b.closest('a,button,[role=\"button\"]')){b.closest('a,button,[role=\"button\"]').click();return;}" +
-                "location.href='/create/select/';" +
-                "})();", null);
         });
 
         tabReels.setOnClickListener(v -> {
             haptic(v);
             bounce(iconReels);
+            expandTabBar();
+            moveBubbleTo(tabReels, true);
             navigate("/reels/");
+        });
+
+        tabDirect.setOnClickListener(v -> {
+            haptic(v);
+            bounce(iconDirect);
+            expandTabBar();
+            moveBubbleTo(tabDirect, true);
+            navigate("/direct/inbox/");
+        });
+
+        tabSearch.setOnClickListener(v -> {
+            haptic(v);
+            bounce(iconSearch);
+            expandTabBar();
+            moveBubbleTo(tabSearch, true);
+            navigate("/explore/");
         });
 
         tabProfile.setOnClickListener(v -> {
             haptic(v);
             bounce(iconProfile);
+            expandTabBar();
+            moveBubbleTo(tabProfile, true);
             navigate(detectedProfilePath);
         });
     }
@@ -341,9 +395,10 @@ public class MainActivity extends Activity {
             btnFocusToggle.setBackgroundResource(R.drawable.bg_focus_pill_off);
             iconFocusToggle.setImageResource(R.drawable.ic_focus_off);
             labelFocusToggle.setText("All");
-            labelFocusToggle.setTextColor(getResources().getColor(R.color.ios_text_secondary, getTheme()));
+            labelFocusToggle.setTextColor(getResources().getColor(R.color.ios_text_primary, getTheme()));
         }
         tabReels.setVisibility((focusMode && hideReels) ? View.GONE : View.VISIBLE);
+        floatingPillContainer.post(() -> moveBubbleTo(activeTabView, true));
     }
 
     private void updateTabState(String path) {
@@ -357,8 +412,9 @@ public class MainActivity extends Activity {
                 || (currentPath.matches("^/[A-Za-z0-9._]+/$") && !isSearch && !isReels);
 
         iconHome.setImageResource(isHome ? R.drawable.ic_home_filled : R.drawable.ic_home_outline);
-        iconSearch.setImageResource(isSearch ? R.drawable.ic_search_filled : R.drawable.ic_search_outline);
         iconReels.setImageResource(isReels ? R.drawable.ic_reels_filled : R.drawable.ic_reels_outline);
+        iconDirect.setImageResource(isDirect ? R.drawable.ic_dm_filled : R.drawable.ic_dm_outline);
+        iconSearch.setImageResource(isSearch ? R.drawable.ic_search_filled : R.drawable.ic_search_outline);
         btnActivity.setImageResource(isActivity ? R.drawable.ic_heart_filled : R.drawable.ic_heart_outline);
 
         if (profileBitmapActive != null && profileBitmapIdle != null) {
@@ -367,19 +423,28 @@ public class MainActivity extends Activity {
             iconProfile.setImageResource(isProfile ? R.drawable.ic_profile_filled : R.drawable.ic_profile_outline);
         }
 
-        // Contextual iOS top bar title & back button
+        View nextTab = tabHome;
+        if (isReels && tabReels.getVisibility() == View.VISIBLE) nextTab = tabReels;
+        else if (isDirect) nextTab = tabDirect;
+        else if (isSearch) nextTab = tabSearch;
+        else if (isProfile) nextTab = tabProfile;
+
+        activeTabView = nextTab;
+        moveBubbleTo(nextTab, true);
+
+        // Contextual floating Liquid Glass top header
         if (isHome) {
-            homeLogoGroup.setVisibility(View.VISIBLE);
+            btnTopLeftCreate.setVisibility(View.VISIBLE);
             btnBack.setVisibility(View.GONE);
+            homeLogoGroup.setVisibility(View.VISIBLE);
             topBarTitle.setVisibility(View.GONE);
             btnActivity.setVisibility(View.VISIBLE);
-            btnDirect.setVisibility(View.VISIBLE);
         } else {
-            homeLogoGroup.setVisibility(View.GONE);
+            btnTopLeftCreate.setVisibility(View.GONE);
             btnBack.setVisibility(View.VISIBLE);
+            homeLogoGroup.setVisibility(View.GONE);
             topBarTitle.setVisibility(View.VISIBLE);
-            btnActivity.setVisibility(View.GONE);
-            btnDirect.setVisibility(isDirect ? View.GONE : View.VISIBLE);
+            btnActivity.setVisibility(isActivity ? View.VISIBLE : View.GONE);
 
             if (isSearch) {
                 topBarTitle.setText("Search");
@@ -397,6 +462,61 @@ public class MainActivity extends Activity {
                 topBarTitle.setText("Instagram");
             }
         }
+    }
+
+    // Spring-slide the Liquid Glass active bubble behind the selected tab
+    private void moveBubbleTo(View tab, boolean animate) {
+        if (tab == null || tab.getVisibility() != View.VISIBLE) return;
+        floatingPillContainer.post(() -> {
+            int w = tab.getWidth();
+            if (w <= 0) return;
+            ViewGroup.LayoutParams lp = activeTabBubble.getLayoutParams();
+            if (lp.width != w) {
+                lp.width = w;
+                activeTabBubble.setLayoutParams(lp);
+            }
+            float targetX = tab.getX();
+            if (animate) {
+                activeTabBubble.animate()
+                        .translationX(targetX)
+                        .setDuration(300)
+                        .setInterpolator(new OvershootInterpolator(1.25f))
+                        .start();
+            } else {
+                activeTabBubble.setTranslationX(targetX);
+            }
+        });
+    }
+
+    // iOS 26 Instagram-style shrink-on-scroll for the floating Liquid Glass capsule
+    private void setTabBarCollapsed(boolean collapsed) {
+        if (collapsed == isTabBarCollapsed) return;
+        isTabBarCollapsed = collapsed;
+        floatingPillContainer.setPivotX(floatingPillContainer.getWidth() / 2f);
+        floatingPillContainer.setPivotY(floatingPillContainer.getHeight());
+        if (collapsed) {
+            floatingPillContainer.animate()
+                    .scaleX(0.86f)
+                    .scaleY(0.86f)
+                    .translationY(dp(8))
+                    .alpha(0.88f)
+                    .setDuration(260)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
+        } else {
+            floatingPillContainer.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .translationY(0f)
+                    .alpha(1f)
+                    .setDuration(340)
+                    .setInterpolator(new OvershootInterpolator(1.1f))
+                    .start();
+        }
+    }
+
+    private void expandTabBar() {
+        setTabBarCollapsed(false);
     }
 
     private void showIosSettingsSheet() {
@@ -488,13 +608,13 @@ public class MainActivity extends Activity {
 
     private void bounce(View v) {
         v.animate().cancel();
-        v.setScaleX(0.86f);
-        v.setScaleY(0.86f);
+        v.setScaleX(0.84f);
+        v.setScaleY(0.84f);
         v.animate()
                 .scaleX(1f)
                 .scaleY(1f)
-                .setDuration(220)
-                .setInterpolator(new OvershootInterpolator(2.4f))
+                .setDuration(240)
+                .setInterpolator(new OvershootInterpolator(2.6f))
                 .start();
     }
 
@@ -553,19 +673,18 @@ public class MainActivity extends Activity {
         public void onRouteChanged(String path, boolean fullscreen) {
             runOnUiThread(() -> {
                 updateTabState(path);
+                expandTabBar();
                 int chromeVis = fullscreen ? View.GONE : View.VISIBLE;
+                topScrim.setVisibility(chromeVis);
                 topBar.setVisibility(chromeVis);
-                topBarDivider.setVisibility(chromeVis);
-                bottomBarDivider.setVisibility(chromeVis);
-                bottomTabBar.setVisibility(chromeVis);
+                bottomScrim.setVisibility(chromeVis);
+                floatingPillContainer.setVisibility(chromeVis);
             });
         }
 
         @JavascriptInterface
-        public void onScrollState(boolean scrolled) {
-            runOnUiThread(() ->
-                topBarDivider.animate().alpha(scrolled ? 1f : 0f).setDuration(140).start()
-            );
+        public void onTabBarCollapse(boolean collapsed) {
+            runOnUiThread(() -> setTabBarCollapsed(collapsed));
         }
 
         @JavascriptInterface

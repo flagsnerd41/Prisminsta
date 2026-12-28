@@ -153,9 +153,11 @@ img, video {
   user-select: none !important;
 }
 
-/* Give main scroll area slight breathing room under native iOS bar */
-html.pi-shell-header main {
-  padding-top: 0 !important;
+/* Safe breathing room so content scrolls smoothly underneath floating Liquid Glass bars */
+html.pi-shell-header main,
+html.pi-hide-web-nav main {
+  padding-top: 64px !important;
+  padding-bottom: 108px !important;
   margin-top: 0 !important;
 }
 

@@ -199,14 +199,40 @@
     apply();
   };
 
-  // Report scroll state for iOS hairline border under top navigation bar
-  var lastScrolled = false;
+  // Report scroll state & iOS 26 shrink-on-scroll collapse state for floating Liquid Glass pill
+  var lastScrollY = 0;
+  var travelAccum = 0;
+  var isCollapsed = false;
   function reportScroll() {
-    var scrolled = (window.scrollY || document.documentElement.scrollTop || 0) > 8;
-    if (scrolled !== lastScrolled) {
-      lastScrolled = scrolled;
-      if (window.PrismBridge && typeof window.PrismBridge.onScrollState === 'function') {
-        window.PrismBridge.onScrollState(scrolled);
+    var y = window.scrollY || document.documentElement.scrollTop || 0;
+    var dy = y - lastScrollY;
+    lastScrollY = y;
+
+    if (y <= 16) {
+      travelAccum = 0;
+      if (isCollapsed) {
+        isCollapsed = false;
+        if (window.PrismBridge && typeof window.PrismBridge.onTabBarCollapse === 'function') {
+          window.PrismBridge.onTabBarCollapse(false);
+        }
+      }
+      return;
+    }
+
+    if ((dy > 0 && travelAccum < 0) || (dy < 0 && travelAccum > 0)) {
+      travelAccum = 0;
+    }
+    travelAccum += dy;
+
+    if (travelAccum > 75 && !isCollapsed) {
+      isCollapsed = true;
+      if (window.PrismBridge && typeof window.PrismBridge.onTabBarCollapse === 'function') {
+        window.PrismBridge.onTabBarCollapse(true);
+      }
+    } else if (travelAccum < -45 && isCollapsed) {
+      isCollapsed = false;
+      if (window.PrismBridge && typeof window.PrismBridge.onTabBarCollapse === 'function') {
+        window.PrismBridge.onTabBarCollapse(false);
       }
     }
   }
