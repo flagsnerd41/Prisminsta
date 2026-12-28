@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
         configureActions();
         glassHelper = new LiquidGlassHelper(
                 this,
-                rootContainer,
+                web,
                 floatingPillContainer,
                 pillBlurBackdrop,
                 bottomBlurContainer,

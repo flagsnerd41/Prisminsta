@@ -3,31 +3,31 @@ package com.prism.insta;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
-import android.graphics.LinearGradient;
 import android.graphics.Rect;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewOutlineProvider;
-import android.view.Window;
 import android.widget.ImageView;
 
 /**
- * Captures a lightweight downscaled snapshot of the real WebView pixels behind
- * floating Liquid Glass surfaces and blurs them with GPU RenderEffect (API 31+)
- * or fast stack blur (API 26-30) for genuine iOS 26 Liquid Glass translucency.
+ * Captures a lightweight downscaled snapshot of the WebView pixels directly
+ * behind floating Liquid Glass surfaces (avoiding self-capture feedback loops
+ * and PixelCopy surface crashes) and blurs them with GPU RenderEffect (API 31+)
+ * or fast stack blur (API 26-30).
  */
 final class LiquidGlassHelper {
     private static final float SAMPLE_SCALE = 0.22f;
-    private static final long REFRESH_MS = 65L;
+    private static final long INITIAL_DELAY_MS = 220L;
+    private static final long REFRESH_MS = 85L;
 
     private final Activity activity;
     private final View sourceView;
@@ -38,20 +38,26 @@ final class LiquidGlassHelper {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private boolean running = false;
-    private boolean copyInFlight = false;
-    private Bitmap rawPillBitmap;
     private Bitmap rawBottomBitmap;
     private Bitmap maskedBottomBitmap;
+    private Bitmap rawPillBitmap;
 
-    private final int[] locBuf = new int[2];
-    private final Rect srcRect = new Rect();
+    private final int[] srcLoc = new int[2];
+    private final int[] targetLoc = new int[2];
+    private final int[] pillLoc = new int[2];
 
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
             if (!running) return;
-            captureNextFrame();
-            handler.postDelayed(this, REFRESH_MS);
+            try {
+                captureNextFrame();
+            } catch (Throwable ignored) {
+                // Never crash the app due to a transient window/canvas state
+            }
+            if (running) {
+                handler.postDelayed(this, REFRESH_MS);
+            }
         }
     };
 
@@ -89,10 +95,12 @@ final class LiquidGlassHelper {
 
     private void applyHardwareBlurIfSupported() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            pillBackdrop.setRenderEffect(
-                    RenderEffect.createBlurEffect(26f, 26f, Shader.TileMode.CLAMP));
-            bottomBackdrop.setRenderEffect(
-                    RenderEffect.createBlurEffect(20f, 20f, Shader.TileMode.CLAMP));
+            try {
+                pillBackdrop.setRenderEffect(
+                        RenderEffect.createBlurEffect(26f, 26f, Shader.TileMode.CLAMP));
+                bottomBackdrop.setRenderEffect(
+                        RenderEffect.createBlurEffect(20f, 20f, Shader.TileMode.CLAMP));
+            } catch (Throwable ignored) { }
         }
     }
 
@@ -100,7 +108,7 @@ final class LiquidGlassHelper {
         if (running) return;
         running = true;
         handler.removeCallbacks(tick);
-        handler.post(tick);
+        handler.postDelayed(tick, INITIAL_DELAY_MS);
     }
 
     void stop() {
@@ -109,55 +117,49 @@ final class LiquidGlassHelper {
     }
 
     private void captureNextFrame() {
-        if (copyInFlight) return;
-        Window window = activity.getWindow();
-        if (window == null || sourceView.getWidth() <= 0 || sourceView.getHeight() <= 0) return;
-
-        // Capture bottom blur strip first (which covers the floating pill area too)
-        View target = bottomBlurContainer.getVisibility() == View.VISIBLE
-                ? bottomBlurContainer
-                : pillContainer;
-        if (target.getVisibility() != View.VISIBLE || target.getWidth() <= 0 || target.getHeight() <= 0) {
+        if (activity.isFinishing() || activity.isDestroyed()) return;
+        if (!sourceView.isAttachedToWindow() || sourceView.getWidth() <= 0 || sourceView.getHeight() <= 0) {
+            return;
+        }
+        if (bottomBlurContainer.getVisibility() != View.VISIBLE
+                || bottomBlurContainer.getWidth() <= 0
+                || bottomBlurContainer.getHeight() <= 0) {
             return;
         }
 
-        target.getLocationInWindow(locBuf);
-        int left = Math.max(0, locBuf[0]);
-        int top = Math.max(0, locBuf[1]);
-        int right = Math.min(sourceView.getWidth(), locBuf[0] + target.getWidth());
-        int bottom = Math.min(sourceView.getHeight(), locBuf[1] + target.getHeight());
-        if (right <= left || bottom <= top) return;
+        sourceView.getLocationInWindow(srcLoc);
+        bottomBlurContainer.getLocationInWindow(targetLoc);
 
-        srcRect.set(left, top, right, bottom);
-        int bw = Math.max(16, Math.round(srcRect.width() * SAMPLE_SCALE));
-        int bh = Math.max(12, Math.round(srcRect.height() * SAMPLE_SCALE));
+        int relLeft = Math.max(0, targetLoc[0] - srcLoc[0]);
+        int relTop = Math.max(0, targetLoc[1] - srcLoc[1]);
+        int relRight = Math.min(sourceView.getWidth(), relLeft + bottomBlurContainer.getWidth());
+        int relBottom = Math.min(sourceView.getHeight(), relTop + bottomBlurContainer.getHeight());
+        int regionW = relRight - relLeft;
+        int regionH = relBottom - relTop;
+        if (regionW <= 0 || regionH <= 0) return;
+
+        int bw = Math.max(16, Math.round(regionW * SAMPLE_SCALE));
+        int bh = Math.max(12, Math.round(regionH * SAMPLE_SCALE));
 
         if (rawBottomBitmap == null || rawBottomBitmap.getWidth() != bw || rawBottomBitmap.getHeight() != bh) {
             rawBottomBitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
             maskedBottomBitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
         }
 
-        copyInFlight = true;
-        try {
-            // Draw source region quickly using PixelCopy (captures real hardware video & WebView frames)
-            PixelCopy.request(window, srcRect, rawBottomBitmap, result -> {
-                copyInFlight = false;
-                if (!running || result != PixelCopy.SUCCESS) return;
-                updateBlurOutputs(rawBottomBitmap, srcRect);
-            }, handler);
-        } catch (IllegalArgumentException ignored) {
-            copyInFlight = false;
-        }
-    }
+        // Draw ONLY the source WebView slice (no overlay feedback loop, no PixelCopy crash)
+        rawBottomBitmap.eraseColor(0xFF000000);
+        Canvas captureCanvas = new Canvas(rawBottomBitmap);
+        captureCanvas.scale((float) bw / regionW, (float) bh / regionH);
+        captureCanvas.translate(-relLeft, -relTop);
+        sourceView.draw(captureCanvas);
 
-    private void updateBlurOutputs(Bitmap captured, Rect bottomRect) {
-        Bitmap displayBottom = captured;
+        Bitmap displayBottom = rawBottomBitmap;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            displayBottom = fastStackBlur(captured.copy(Bitmap.Config.ARGB_8888, true), 10);
+            displayBottom = fastStackBlur(rawBottomBitmap.copy(Bitmap.Config.ARGB_8888, true), 10);
         }
 
         // Apply smooth vertical fade-in mask for progressive bottom blur fade
-        if (bottomBlurContainer.getVisibility() == View.VISIBLE && maskedBottomBitmap != null) {
+        if (maskedBottomBitmap != null) {
             int w = displayBottom.getWidth();
             int h = displayBottom.getHeight();
             maskedBottomBitmap.eraseColor(0);
@@ -174,13 +176,18 @@ final class LiquidGlassHelper {
             bottomBackdrop.setImageBitmap(maskedBottomBitmap);
         }
 
-        // Crop pill region out of the same captured frame (zero extra PixelCopy overhead!)
-        if (pillContainer.getVisibility() == View.VISIBLE && pillContainer.getWidth() > 0 && pillContainer.getHeight() > 0) {
-            pillContainer.getLocationInWindow(locBuf);
-            float scaleX = (float) displayBottom.getWidth() / Math.max(1, bottomRect.width());
-            float scaleY = (float) displayBottom.getHeight() / Math.max(1, bottomRect.height());
-            int px = clamp(Math.round((locBuf[0] - bottomRect.left) * scaleX), 0, displayBottom.getWidth() - 1);
-            int py = clamp(Math.round((locBuf[1] - bottomRect.top) * scaleY), 0, displayBottom.getHeight() - 1);
+        // Crop the pill region from the exact same captured WebView bitmap
+        if (pillContainer.getVisibility() == View.VISIBLE
+                && pillContainer.getWidth() > 0
+                && pillContainer.getHeight() > 0) {
+            pillContainer.getLocationInWindow(pillLoc);
+            int pRelLeft = pillLoc[0] - targetLoc[0];
+            int pRelTop = pillLoc[1] - targetLoc[1];
+            float scaleX = (float) displayBottom.getWidth() / Math.max(1, regionW);
+            float scaleY = (float) displayBottom.getHeight() / Math.max(1, regionH);
+
+            int px = clamp(Math.round(pRelLeft * scaleX), 0, displayBottom.getWidth() - 1);
+            int py = clamp(Math.round(pRelTop * scaleY), 0, displayBottom.getHeight() - 1);
             int pw = clamp(Math.round(pillContainer.getWidth() * scaleX), 1, displayBottom.getWidth() - px);
             int ph = clamp(Math.round(pillContainer.getHeight() * scaleY), 1, displayBottom.getHeight() - py);
 
@@ -188,9 +195,7 @@ final class LiquidGlassHelper {
                 rawPillBitmap = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888);
             }
             Canvas pc = new Canvas(rawPillBitmap);
-            Rect rSrc = new Rect(px, py, px + pw, py + ph);
-            Rect rDst = new Rect(0, 0, pw, ph);
-            pc.drawBitmap(displayBottom, rSrc, rDst, null);
+            pc.drawBitmap(displayBottom, new Rect(px, py, px + pw, py + ph), new Rect(0, 0, pw, ph), null);
             pillBackdrop.setImageBitmap(rawPillBitmap);
         }
     }
