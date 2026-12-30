@@ -147,8 +147,11 @@ public class MainActivity extends Activity {
         topScrim = findViewById(R.id.topScrim);
         topBar = findViewById(R.id.topBar);
         loadProgressBar = findViewById(R.id.loadProgressBar);
+        bottomBlurContainer = findViewById(R.id.bottomBlurContainer);
+        bottomBlurBackdrop = findViewById(R.id.bottomBlurBackdrop);
         bottomScrim = findViewById(R.id.bottomScrim);
         floatingPillContainer = findViewById(R.id.floatingPillContainer);
+        pillBlurBackdrop = findViewById(R.id.pillBlurBackdrop);
         activeTabBubble = findViewById(R.id.activeTabBubble);
         bottomTabBar = findViewById(R.id.bottomTabBar);
         homeLogoGroup = findViewById(R.id.homeLogoGroup);
